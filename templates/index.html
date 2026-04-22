@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Global Ekonomi Terminali</title>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root {
+  --bg:       #0d1117;
+  --bg2:      #111820;
+  --bg3:      #161e2a;
+  --bg4:      #1c2636;
+  --border:   #1e2d40;
+  --accent:   #00c5b8;
+  --accent2:  #00a89c;
+  --text:     #e8edf3;
+  --text2:    #8fa3bc;
+  --text3:    #4a6280;
+  --yesil:    #26d97f;
+  --kirmizi:  #f04e5e;
+  --sari:     #f5c842;
+  --mor:      #9b6bff;
+  --turuncu:  #ff8c42;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; overflow-x: hidden; }
+
+/* ── Ticker Şeritleri ── */
+.ticker-wrap { background: var(--accent2); overflow: hidden; height: 36px; display: flex; align-items: center; border-bottom: 1px solid var(--border); }
+.ticker-wrap.alt { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: none; height: 30px; }
+.ticker-inner { display: flex; gap: 0; white-space: nowrap; animation: ticker 90s linear infinite; }
+.ticker-wrap.alt .ticker-inner { animation-duration: 60s; animation-direction: reverse; }
+@keyframes ticker { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+.tick-item { padding: 0 16px; font-size: 13px; font-weight: 700; color: #fff; }
+.tick-item .up { color: var(--yesil); }
+.tick-item .dn { color: var(--kirmizi); }
+.news-item { padding: 0 20px; font-size: 12px; color: #fff; display: flex; align-items: center; gap: 8px; }
+.news-logo { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 800; white-space: nowrap; }
+
+/* ── Header ── */
+header { background: var(--bg2); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--accent); position: sticky; top: 0; z-index: 100; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-dot { width: 28px; height: 28px; background: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.logo-text h1 { font-size: 14px; font-weight: 800; color: var(--text); line-height: 1.2; }
+.logo-text p  { font-size: 10px; color: var(--text3); }
+.header-right { display: flex; align-items: center; gap: 12px; }
+#clock { font-size: 11px; color: var(--text3); font-family: Consolas, monospace; }
+#risk-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: var(--bg3); }
+#refresh-btn { background: var(--accent); color: #000; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+/* ── KPI Kartları ── */
+.kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; background: var(--bg); }
+@media(min-width:768px){ .kpi-strip { grid-template-columns: repeat(8, 1fr); } }
+.kpi-card { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; cursor: pointer; transition: border-color .2s; }
+.kpi-card:hover { border-color: var(--accent); }
+.kpi-label { font-size: 9px; color: var(--text3); font-weight: 700; text-transform: uppercase; }
+.kpi-price { font-size: 14px; font-weight: 800; font-family: Consolas, monospace; margin: 2px 0; }
+.kpi-chg   { font-size: 10px; font-weight: 700; }
+
+/* ── Sekmeler ── */
+.tabs { display: flex; gap: 0; padding: 0 8px; background: var(--bg2); border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tab { padding: 10px 16px; font-size: 12px; font-weight: 700; color: var(--text3); cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; transition: all .2s; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ── Ana Layout ── */
+.main-grid { display: grid; grid-template-columns: 1fr; gap: 0; }
+@media(min-width:1024px){ .main-grid { grid-template-columns: 260px 1fr 300px; } }
+
+/* ── Sol Panel ── */
+.side-panel { background: var(--bg2); border-right: 1px solid var(--border); height: calc(100vh - 200px); overflow-y: auto; display: none; }
+@media(min-width:1024px){ .side-panel { display: block; } }
+.price-cat { }
+.price-cat-header { padding: 6px 10px; background: var(--bg3); font-size: 10px; font-weight: 800; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1; }
+.price-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 4px; padding: 5px 10px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; }
+.price-row:hover { background: var(--bg4); }
+.price-name { font-size: 11px; font-weight: 700; color: var(--text); }
+.price-val  { font-size: 11px; font-family: Consolas, monospace; font-weight: 700; text-align: right; }
+.price-pct  { font-size: 10px; font-weight: 700; text-align: right; min-width: 55px; }
+.price-sig  { font-size: 9px; text-align: right; min-width: 60px; }
+
+/* ── Grafik Alanı ── */
+.chart-area { display: flex; flex-direction: column; }
+.chart-toolbar { background: var(--bg3); border-bottom: 1px solid var(--border); padding: 6px 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tool-btn { padding: 4px 10px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg4); color: var(--text2); font-size: 11px; font-weight: 700; cursor: pointer; transition: all .2s; }
+.tool-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+.tool-btn:hover:not(.active) { border-color: var(--accent); color: var(--text); }
+.period-btn { padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border); background: transparent; color: var(--text3); font-size: 10px; font-weight: 700; cursor: pointer; transition: all .2s; }
+.period-btn.active { background: var(--bg4); color: var(--accent); border-color: var(--accent); }
+#chart-container { height: 380px; background: var(--bg2); position: relative; }
+@media(min-width:768px){ #chart-container { height: 460px; } }
+.chart-info { position: absolute; top: 8px; left: 8px; background: rgba(13,17,23,.85); border-radius: 6px; padding: 6px 10px; font-size: 11px; pointer-events: none; z-index: 10; }
+
+/* Alt indikatörler */
+.sub-chart-wrap { border-top: 1px solid var(--border); }
+#sub-chart { height: 100px; background: var(--bg2); }
+
+/* ── Sağ Panel: Haberler ── */
+.news-panel { background: var(--bg2); border-left: 1px solid var(--border); height: calc(100vh - 200px); overflow-y: auto; display: none; }
+@media(min-width:1024px){ .news-panel { display: block; } }
+.panel-header { padding: 8px 12px; font-size: 11px; font-weight: 800; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg2); z-index: 1; }
+.news-card { padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; text-decoration: none; display: block; }
+.news-card:hover { background: var(--bg4); }
+.news-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.news-card-title { font-size: 12px; font-weight: 700; color: var(--text); line-height: 1.4; }
+.sent-badge { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 3px; }
+
+/* ── Piyasa Tablosu (Mobilde Görünür) ── */
+.mobile-table { display: block; }
+@media(min-width:1024px){ .mobile-table { display: none; } }
+.mob-cat-wrap { margin: 0; }
+.mob-cat-title { padding: 8px 12px; background: var(--bg3); font-size: 11px; font-weight: 800; color: var(--accent); border-bottom: 1px solid var(--border); }
+.mob-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.mob-row:hover { background: var(--bg4); }
+.mob-name { font-size: 12px; font-weight: 700; }
+.mob-price { font-size: 12px; font-family: Consolas, monospace; font-weight: 700; text-align: right; }
+.mob-pct  { font-size: 11px; font-weight: 700; min-width: 60px; text-align: right; }
+
+/* ── Radar Chart ── */
+.radar-wrap { padding: 12px; }
+canvas#radar { display: block; margin: 0 auto; }
+
+/* ── Portföy ── */
+.portfoy-form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 12px; background: var(--bg3); border-bottom: 1px solid var(--border); }
+@media(min-width:600px){ .portfoy-form { grid-template-columns: repeat(4, 1fr) auto; } }
+.form-group { display: flex; flex-direction: column; gap: 3px; }
+.form-group label { font-size: 10px; color: var(--text3); font-weight: 700; }
+.form-group input { background: var(--bg4); border: 1px solid var(--border); color: var(--text); padding: 6px 8px; border-radius: 4px; font-size: 12px; font-family: Consolas, monospace; }
+.form-group input:focus { outline: none; border-color: var(--accent); }
+.btn-accent { background: var(--accent); color: #000; border: none; padding: 8px 16px; border-radius: 6px; font-size: 12px; font-weight: 800; cursor: pointer; align-self: flex-end; }
+.portfoy-table { width: 100%; overflow-x: auto; }
+.ptable { width: 100%; border-collapse: collapse; font-size: 12px; }
+.ptable th { background: var(--bg2); color: var(--text3); font-size: 10px; font-weight: 700; padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--border); }
+.ptable td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--border); font-family: Consolas, monospace; }
+.ptable tr:hover td { background: var(--bg4); }
+
+/* ── Takvim ── */
+.takvim-item { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); align-items: center; }
+.takvim-olay { font-size: 12px; font-weight: 700; }
+.takvim-acik { font-size: 10px; color: var(--text3); }
+.takvim-tarih { font-size: 11px; font-family: Consolas, monospace; color: var(--accent); font-weight: 700; white-space: nowrap; }
+.takvim-gun { font-size: 10px; font-weight: 700; white-space: nowrap; text-align: right; min-width: 80px; }
+.onem-yuksek { border-left: 3px solid var(--kirmizi); }
+.onem-orta   { border-left: 3px solid var(--sari); }
+.onem-dusuk  { border-left: 3px solid var(--text3); }
+
+/* ── Risk/Ödül ── */
+.rr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; }
+@media(min-width:768px){ .rr-grid { grid-template-columns: 1fr 1fr 1fr; } }
+.rr-input-group { display: flex; flex-direction: column; gap: 4px; }
+.rr-input-group label { font-size: 10px; color: var(--text3); font-weight: 700; }
+.rr-input-group input { background: var(--bg4); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 6px; font-size: 14px; font-family: Consolas, monospace; font-weight: 700; }
+.rr-result { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 0 12px 12px; }
+.rr-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.rr-row:last-child { border-bottom: none; }
+.rr-key { font-size: 12px; color: var(--text2); }
+.rr-val { font-size: 13px; font-weight: 800; font-family: Consolas, monospace; }
+
+/* ── Sinyal Paneli ── */
+.sinyal-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; padding: 12px; }
+@media(min-width:600px){ .sinyal-grid { grid-template-columns: repeat(4,1fr); } }
+.sinyal-card { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
+.sinyal-isim { font-size: 10px; color: var(--text3); font-weight: 700; margin-bottom: 4px; }
+.sinyal-label { font-size: 13px; font-weight: 800; margin-bottom: 2px; }
+.sinyal-skor  { font-size: 10px; color: var(--text3); }
+
+/* ── Loading ── */
+.loading { display: flex; align-items: center; justify-content: center; height: 100px; color: var(--text3); font-size: 13px; gap: 8px; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+
+/* ── Responsive ── */
+@media(max-width:768px){
+  header { padding: 8px 12px; }
+  .logo-text h1 { font-size: 12px; }
+  #clock { display: none; }
+  .tabs { padding: 0 4px; }
+  .tab { padding: 8px 12px; font-size: 11px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Üst haber şeridi -->
+<div class="ticker-wrap" id="news-ticker">
+  <div class="ticker-inner" id="news-inner">
+    <span class="news-item">Haberler yükleniyor...</span>
+    <span class="news-item">Haberler yükleniyor...</span>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-dot">◉</div>
+    <div class="logo-text">
+      <h1>Global Ekonomi Terminali</h1>
+      <p>Canlı Piyasa · Haber · Analiz</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <span id="clock">--:--:--</span>
+    <span id="risk-badge" style="color:var(--sari)">Yükleniyor...</span>
+    <button id="refresh-btn" onclick="yenileHepsi()">⟳ Yenile</button>
+  </div>
+</header>
+
+<!-- KPI Kartları -->
+<div class="kpi-strip" id="kpi-strip">
+  <div class="kpi-card" onclick="graficAc('BTC-USD','Bitcoin')">
+    <div class="kpi-label">Bitcoin</div>
+    <div class="kpi-price" id="kpi-btc">—</div>
+    <div class="kpi-chg"  id="kpi-btc-c">—</div>
+  </div>
+  <div class="kpi-card" onclick="graficAc('ETH-USD','Ethereum')">
+    <div class="kpi-label">Ethereum</div>
+    <div class="kpi-price" id="kpi-eth">—</div>
+    <div class="kpi-chg"  id="kpi-eth-c">—</div>
+  </div>
+  <div class="kpi-card" onclick="graficAc('GC=F','Altın')">
+    <div class="kpi-label">Altın</div>
+    <div class="kpi-price" id="kpi-altin">—</div>
+    <div class="kpi-chg"  id="kpi-altin-c">—</div>
+  </div>
+  <div class="kpi-card" onclick="graficAc('CL=F','Ham Petrol')">
+    <div class="kpi-label">Petrol</div>
+    <div class="kpi-price" id="kpi-petrol">—</div>
+    <div class="kpi-chg"  id="kpi-petrol-c">—</div>
+  </div>
+  <div class="kpi-card" onclick="graficAc('USDTRY=X','USD/TRY')">
+    <div class="kpi-label">USD/TRY</div>
+    <div class="kpi-price" id="kpi-usdtry">—</div>
+    <div class="kpi-chg"  id="kpi-usdtry-c">—</div>
+  </div>
+  <div class="kpi-card" onclick="graficAc('^GSPC','S&P 500')">
+    <div class="kpi-label">S&P 500</div>
+    <div class="kpi-price" id="kpi-sp500">—</div>
+    <div class="kpi-chg"  id="kpi-sp500-c">—</div>
+  </div>
+  <div class="kpi-card" onclick="graficAc('XU100.IS','BIST 100')">
+    <div class="kpi-label">BIST 100</div>
+    <div class="kpi-price" id="kpi-bist">—</div>
+    <div class="kpi-chg"  id="kpi-bist-c">—</div>
+  </div>
+  <div class="kpi-card" onclick="graficAc('^VIX','VIX')">
+    <div class="kpi-label">VIX</div>
+    <div class="kpi-price" id="kpi-vix">—</div>
+    <div class="kpi-chg"  id="kpi-vix-c">—</div>
+  </div>
+</div>
+
+<!-- Alt emtia şeridi -->
+<div class="ticker-wrap alt" id="emtia-ticker">
+  <div class="ticker-inner" id="emtia-inner">
+    <span class="tick-item">Piyasa verileri yükleniyor...</span>
+    <span class="tick-item">Piyasa verileri yükleniyor...</span>
+  </div>
+</div>
+
+<!-- Sekmeler -->
+<div class="tabs">
+  <div class="tab active" onclick="sekmeAc('piyasa',this)">📊 Piyasa</div>
+  <div class="tab" onclick="sekmeAc('grafik',this)">📈 Grafik</div>
+  <div class="tab" onclick="sekmeAc('portfoy',this)">💼 Portföy</div>
+  <div class="tab" onclick="sekmeAc('takvim',this)">📅 Takvim</div>
+  <div class="tab" onclick="sekmeAc('risk',this)">⚖️ Risk/Ödül</div>
+  <div class="tab" onclick="sekmeAc('haberler_tam',this)">📰 Haberler</div>
+</div>
+
+<!-- ════ SEKME: PİYASA ════ -->
+<div id="tab-piyasa" class="tab-content active">
+  <div class="main-grid">
+    <!-- Sol: Masaüstünde görünür -->
+    <div class="side-panel" id="sol-panel">
+      <div id="sol-fiyatlar"><div class="loading"><span class="spin">⟳</span> Yükleniyor...</div></div>
+    </div>
+
+    <!-- Orta: Grafik -->
+    <div class="chart-area">
+      <div class="chart-toolbar">
+        <span style="font-size:11px;color:var(--text3);font-weight:700" id="grafik-baslik">S&P 500</span>
+        <div style="display:flex;gap:4px;margin-left:8px">
+          <button class="period-btn active" onclick="periyotSec('1d','1h',this)">1S</button>
+          <button class="period-btn" onclick="periyotSec('5d','1h',this)">5G</button>
+          <button class="period-btn" onclick="periyotSec('1mo','1d',this)">1A</button>
+          <button class="period-btn active" onclick="periyotSec('3mo','1d',this)">3A</button>
+          <button class="period-btn" onclick="periyotSec('1y','1wk',this)">1YIL</button>
+        </div>
+        <div style="display:flex;gap:4px;margin-left:8px">
+          <button class="tool-btn" id="ind-bb"  onclick="indToggle('bb',this)">Bollinger</button>
+          <button class="tool-btn" id="ind-ema" onclick="indToggle('ema',this)">EMA</button>
+          <button class="tool-btn" id="ind-macd" onclick="subInd('macd',this)">MACD</button>
+          <button class="tool-btn" id="ind-rsi" onclick="subInd('rsi',this)">RSI</button>
+          <button class="tool-btn" id="ind-srsi" onclick="subInd('srsi',this)">Stoch RSI</button>
+        </div>
+      </div>
+      <div id="chart-container">
+        <div class="chart-info" id="chart-info">
+          <span id="ci-fiyat" style="font-weight:800;font-family:Consolas"></span>
+          <span id="ci-sinyal" style="margin-left:8px;font-weight:700"></span>
+        </div>
+      </div>
+      <div class="sub-chart-wrap">
+        <div id="sub-chart"></div>
+      </div>
+    </div>
+
+    <!-- Sağ: Haberler (masaüstü) -->
+    <div class="news-panel">
+      <div class="panel-header">📰 Dünya Haberleri</div>
+      <div id="sag-haberler"><div class="loading"><span class="spin">⟳</span></div></div>
+    </div>
+  </div>
+
+  <!-- Mobil: Piyasa tablosu -->
+  <div class="mobile-table" id="mobil-tablo">
+    <div class="loading"><span class="spin">⟳</span> Yükleniyor...</div>
+  </div>
+</div>
+
+<!-- ════ SEKME: GRAFİK (mobil için tam ekran) ════ -->
+<div id="tab-grafik" class="tab-content">
+  <div style="padding:8px;background:var(--bg3);border-bottom:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap">
+    <select id="sembol-sec" onchange="graficAc(this.value,this.options[this.selectedIndex].text)" style="background:var(--bg4);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:6px;font-size:12px">
+      <optgroup label="Kripto">
+        <option value="BTC-USD">Bitcoin</option>
+        <option value="ETH-USD">Ethereum</option>
+        <option value="SOL-USD">Solana</option>
+        <option value="BNB-USD">BNB</option>
+        <option value="XRP-USD">XRP</option>
+      </optgroup>
+      <optgroup label="Emtia">
+        <option value="GC=F">Altın</option>
+        <option value="SI=F">Gümüş</option>
+        <option value="CL=F">Ham Petrol</option>
+        <option value="BZ=F">Brent</option>
+        <option value="NG=F">Doğalgaz</option>
+      </optgroup>
+      <optgroup label="Hisse">
+        <option value="^GSPC">S&P 500</option>
+        <option value="^IXIC">NASDAQ</option>
+        <option value="XU100.IS">BIST 100</option>
+        <option value="^GDAXI">DAX</option>
+        <option value="^N225">Nikkei</option>
+      </optgroup>
+      <optgroup label="Döviz">
+        <option value="USDTRY=X">USD/TRY</option>
+        <option value="EURTRY=X">EUR/TRY</option>
+        <option value="EURUSD=X">EUR/USD</option>
+      </optgroup>
+    </select>
+    <div style="display:flex;gap:4px">
+      <button class="period-btn" onclick="periyotSec('1d','1h',this)">1S</button>
+      <button class="period-btn active" onclick="periyotSec('3mo','1d',this)">3A</button>
+      <button class="period-btn" onclick="periyotSec('1y','1wk',this)">1YIL</button>
+    </div>
+  </div>
+  <div id="chart-container2" style="height:50vh;background:var(--bg2)"></div>
+  <div id="sub-chart2" style="height:100px;background:var(--bg2);border-top:1px solid var(--border)"></div>
+
+  <!-- Fibonacci & Pivot -->
+  <div style="padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px">
+      <div style="font-size:11px;font-weight:800;color:var(--accent);margin-bottom:8px">FİBONACCİ SEVİYELERİ</div>
+      <div id="fib-levels"><div class="loading"><span class="spin">⟳</span></div></div>
+    </div>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px">
+      <div style="font-size:11px;font-weight:800;color:var(--mor);margin-bottom:8px">PİVOT NOKTALARI</div>
+      <div id="pivot-levels"><div class="loading"><span class="spin">⟳</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ SEKME: PORTFÖY ════ -->
+<div id="tab-portfoy" class="tab-content">
+  <div class="portfoy-form">
+    <div class="form-group">
+      <label>Sembol (ör: BTC-USD)</label>
+      <input type="text" id="pf-sembol" placeholder="BTC-USD">
+    </div>
+    <div class="form-group">
+      <label>Miktar</label>
+      <input type="number" id="pf-miktar" placeholder="0.1">
+    </div>
+    <div class="form-group">
+      <label>Alış Fiyatı</label>
+      <input type="number" id="pf-alis" placeholder="50000">
+    </div>
+    <div class="form-group">
+      <label>Not</label>
+      <input type="text" id="pf-not" placeholder="İsteğe bağlı">
+    </div>
+    <div class="form-group">
+      <label>&nbsp;</label>
+      <button class="btn-accent" onclick="pozisyonEkle()">+ Ekle</button>
+    </div>
+  </div>
+
+  <!-- Özet -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px">
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center">
+      <div style="font-size:10px;color:var(--text3);font-weight:700">TOPLAM DEĞER</div>
+      <div id="pf-toplam" style="font-size:18px;font-weight:800;font-family:Consolas;color:var(--yesil)">$0</div>
+    </div>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center">
+      <div style="font-size:10px;color:var(--text3);font-weight:700">KAR / ZARAR</div>
+      <div id="pf-kz" style="font-size:18px;font-weight:800;font-family:Consolas">$0</div>
+    </div>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center">
+      <div style="font-size:10px;color:var(--text3);font-weight:700">K/Z ORANI</div>
+      <div id="pf-pct" style="font-size:18px;font-weight:800;font-family:Consolas">0%</div>
+    </div>
+  </div>
+
+  <div class="portfoy-table">
+    <table class="ptable">
+      <thead>
+        <tr>
+          <th style="text-align:left">Sembol</th>
+          <th>Miktar</th>
+          <th>Alış</th>
+          <th>Güncel</th>
+          <th>K/Z</th>
+          <th>Değ%</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="pf-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ════ SEKME: TAKVİM ════ -->
+<div id="tab-takvim" class="tab-content">
+  <div style="padding:10px 12px;background:var(--bg3);border-bottom:1px solid var(--border);font-size:11px;color:var(--text3)">
+    En yakın olaylar önce sıralanmıştır. Kırmızı kenarlık = Yüksek önem.
+  </div>
+  <div id="takvim-liste"><div class="loading"><span class="spin">⟳</span></div></div>
+</div>
+
+<!-- ════ SEKME: RİSK/ÖDÜL ════ -->
+<div id="tab-risk" class="tab-content">
+  <div class="rr-grid">
+    <div class="rr-input-group">
+      <label>Giriş Fiyatı</label>
+      <input type="number" id="rr-giris" value="100" oninput="rrHesapla()">
+    </div>
+    <div class="rr-input-group">
+      <label>Hedef Fiyat</label>
+      <input type="number" id="rr-hedef" value="115" oninput="rrHesapla()">
+    </div>
+    <div class="rr-input-group">
+      <label>Stop Loss</label>
+      <input type="number" id="rr-stop" value="93" oninput="rrHesapla()">
+    </div>
+    <div class="rr-input-group">
+      <label>Sermaye ($)</label>
+      <input type="number" id="rr-sermaye" value="10000" oninput="rrHesapla()">
+    </div>
+    <div class="rr-input-group">
+      <label>Risk Oranı (%)</label>
+      <input type="number" id="rr-risk" value="2" oninput="rrHesapla()">
+    </div>
+  </div>
+  <div class="rr-result">
+    <div class="rr-row"><span class="rr-key">Risk / Ödül Oranı</span><span class="rr-val" id="rr-oran" style="color:var(--yesil)">—</span></div>
+    <div class="rr-row"><span class="rr-key">Potansiyel Kar</span><span class="rr-val" id="rr-kar" style="color:var(--yesil)">—</span></div>
+    <div class="rr-row"><span class="rr-key">Maksimum Zarar</span><span class="rr-val" id="rr-zarar" style="color:var(--kirmizi)">—</span></div>
+    <div class="rr-row"><span class="rr-key">İşlem Büyüklüğü</span><span class="rr-val" id="rr-boyut">—</span></div>
+    <div class="rr-row"><span class="rr-key">Değerlendirme</span><span class="rr-val" id="rr-deger">—</span></div>
+  </div>
+  <!-- Sinyal kartları -->
+  <div style="padding:12px;font-size:11px;font-weight:800;color:var(--accent);letter-spacing:1px">AL/SAT SİNYALLERİ</div>
+  <div class="sinyal-grid" id="sinyal-grid"><div class="loading"><span class="spin">⟳</span></div></div>
+</div>
+
+<!-- ════ SEKME: HABERLER TAM ════ -->
+<div id="tab-haberler_tam" class="tab-content">
+  <div style="padding:8px 12px">
+    <input type="text" id="haber-arama" placeholder="🔍 Haber ara..." oninput="haberFiltrele()"
+      style="width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:13px">
+  </div>
+  <div id="haberler-tam-liste"><div class="loading"><span class="spin">⟳</span></div></div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════
+// GLOBAL STATE
+// ════════════════════════════════════════════════════
+let state = {
+  quotes: {},
+  haberler: [],
+  guncelSembol: '^GSPC',
+  guncelIsim: 'S&P 500',
+  guncelPeriyot: '3mo',
+  guncelInterval: '1d',
+  portfoy: JSON.parse(localStorage.getItem('portfoy') || '[]'),
+  aktifSubInd: 'rsi',
+  aktifIndikatorler: {bb: false, ema: false},
+};
+
+let chart1, chart2, candleSeries1, candleSeries2;
+let subChart1, subChart2, subSeries1, subSeries2;
+
+// ════════════════════════════════════════════════════
+// SAAT
+// ════════════════════════════════════════════════════
+setInterval(() => {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('tr-TR');
+}, 1000);
+
+// ════════════════════════════════════════════════════
+// SEKME YÖNETİMİ
+// ════════════════════════════════════════════════════
+function sekmeAc(id, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  el.classList.add('active');
+  if (id === 'takvim') yukle_takvim();
+  if (id === 'grafik') graficAc(state.guncelSembol, state.guncelIsim, 'chart2');
+}
+
+// ════════════════════════════════════════════════════
+// LIGHTWEIGHT CHARTS KURULUM
+// ════════════════════════════════════════════════════
+function grafigKur(containerId, subId) {
+  const el = document.getElementById(containerId);
+  if (!el) return null;
+  el.innerHTML = '';
+  const c = LightweightCharts.createChart(el, {
+    layout: { background: {color:'#111820'}, textColor:'#8fa3bc' },
+    grid: { vertLines:{color:'#1e2d40'}, horzLines:{color:'#1e2d40'} },
+    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+    timeScale: { borderColor:'#1e2d40', timeVisible: true },
+    rightPriceScale: { borderColor:'#1e2d40' },
+    width: el.clientWidth,
+    height: el.clientHeight,
+  });
+  const cs = c.addCandlestickSeries({
+    upColor:'#26d97f', downColor:'#f04e5e',
+    borderVisible: false,
+    wickUpColor:'#26d97f', wickDownColor:'#f04e5e',
+  });
+
+  const subEl = document.getElementById(subId);
+  let subC = null, subS = null;
+  if (subEl) {
+    subEl.innerHTML = '';
+    subC = LightweightCharts.createChart(subEl, {
+      layout: { background:{color:'#111820'}, textColor:'#8fa3bc' },
+      grid: { vertLines:{color:'#1e2d40'}, horzLines:{color:'#1e2d40'} },
+      timeScale: { borderColor:'#1e2d40', timeVisible:true, visible:false },
+      rightPriceScale: { borderColor:'#1e2d40' },
+      width: subEl.clientWidth,
+      height: subEl.clientHeight,
+    });
+    subS = subC.addLineSeries({ color:'#26d97f', lineWidth:1.5 });
+  }
+  // Resize
+  new ResizeObserver(() => {
+    c.applyOptions({ width: el.clientWidth });
+    if (subC) subC.applyOptions({ width: subEl.clientWidth });
+  }).observe(el);
+
+  return {chart:c, candle:cs, subChart:subC, subSeries:subS};
+}
+
+async function graficAc(sembol, isim, target='chart1') {
+  state.guncelSembol = sembol;
+  state.guncelIsim   = isim;
+  const baslikEl = document.getElementById('grafik-baslik');
+  if (baslikEl) baslikEl.textContent = isim;
+
+  const r = await fetch(`/api/history/${encodeURIComponent(sembol)}?period=${state.guncelPeriyot}&interval=${state.guncelInterval}`);
+  const d = await r.json();
+  if (d.error) return;
+
+  // Grafik verisi hazırla
+  const mumlar = d.tarihler.map((t,i) => ({
+    time: t,
+    open: d.open[i], high: d.high[i],
+    low: d.low[i],   close: d.close[i],
+  })).filter(m => m.open && m.high && m.low && m.close);
+
+  // Chart 1 (piyasa sekmesi)
+  if (target === 'chart1') {
+    if (!chart1) {
+      const g = grafigKur('chart-container','sub-chart');
+      chart1 = g.chart; candleSeries1 = g.candle;
+      subChart1 = g.subChart; subSeries1 = g.subSeries;
+    }
+    candleSeries1.setData(mumlar);
+    indikatorGuncelle(d, chart1);
+    subIndGuncelle(d, subChart1, subSeries1);
+    // Sinyal
+    const sig = d.sinyal;
+    const ci = document.getElementById('ci-sinyal');
+    if (ci && sig) { ci.textContent = sig.label; ci.style.color = sig.color; }
+    const fiyat = d.close[d.close.length-1];
+    const cif = document.getElementById('ci-fiyat');
+    if (cif) { cif.textContent = fiyatFormat(fiyat); cif.style.color = '#e8edf3'; }
+  }
+
+  // Chart 2 (grafik sekmesi)
+  if (target === 'chart2') {
+    const g = grafigKur('chart-container2','sub-chart2');
+    if (!g) return;
+    g.candle.setData(mumlar);
+    fibGoster(d.fib);
+    pivotGoster(d.pivot);
+    subIndGuncelle(d, g.subChart, g.subSeries);
+  }
+}
+
+function indikatorGuncelle(d, chart) {
+  if (!chart || !chart1) return;
+  // Önceki overlay'leri temizle (sadece main chart)
+  // BB
+  if (state.aktifIndikatorler.bb) {
+    const bbUp = chart.addLineSeries({ color:'#9b6bff', lineWidth:1, lineStyle:1 });
+    const bbLo = chart.addLineSeries({ color:'#9b6bff', lineWidth:1, lineStyle:1 });
+    bbUp.setData(d.tarihler.map((t,i)=>({time:t,value:d.bb_up[i]})).filter(x=>x.value));
+    bbLo.setData(d.tarihler.map((t,i)=>({time:t,value:d.bb_lo[i]})).filter(x=>x.value));
+  }
+  // EMA
+  if (state.aktifIndikatorler.ema) {
+    const ema8  = chart.addLineSeries({ color:'#f04e5e', lineWidth:1 });
+    const ema21 = chart.addLineSeries({ color:'#f5c842', lineWidth:1 });
+    const ema55 = chart.addLineSeries({ color:'#2d7ff9', lineWidth:1 });
+    ema8.setData(d.tarihler.map((t,i)=>({time:t,value:d.ema8[i]})));
+    ema21.setData(d.tarihler.map((t,i)=>({time:t,value:d.ema21[i]})));
+    ema55.setData(d.tarihler.map((t,i)=>({time:t,value:d.ema55[i]})));
+  }
+}
+
+function subIndGuncelle(d, subC, subS) {
+  if (!subC || !subS) return;
+  const ind = state.aktifSubInd;
+  let veri = [];
+  if (ind === 'rsi') {
+    subC.applyOptions({rightPriceScale:{scaleMargins:{top:0.1,bottom:0.1}}});
+    subS.applyOptions({ color:'#26d97f' });
+    veri = d.tarihler.map((t,i)=>({time:t,value:d.rsi[i]}));
+  } else if (ind === 'macd') {
+    subS.applyOptions({ color:'#2d7ff9' });
+    veri = d.tarihler.map((t,i)=>({time:t,value:d.macd[i]}));
+  } else if (ind === 'srsi') {
+    subS.applyOptions({ color:'#f5c842' });
+    veri = d.tarihler.map((t,i)=>({time:t,value:d.stoch_k[i]}));
+  }
+  subS.setData(veri.filter(x=>x.value!==null&&x.value!==undefined));
+}
+
+function indToggle(ind, btn) {
+  state.aktifIndikatorler[ind] = !state.aktifIndikatorler[ind];
+  btn.classList.toggle('active');
+  graficAc(state.guncelSembol, state.guncelIsim);
+}
+
+function subInd(ind, btn) {
+  state.aktifSubInd = ind;
+  document.querySelectorAll('[id^="ind-macd"],[id^="ind-rsi"],[id^="ind-srsi"]').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  graficAc(state.guncelSembol, state.guncelIsim);
+}
+
+function periyotSec(period, interval, btn) {
+  state.guncelPeriyot  = period;
+  state.guncelInterval = interval;
+  document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  graficAc(state.guncelSembol, state.guncelIsim);
+}
+
+// ════════════════════════════════════════════════════
+// QUOTES
+// ════════════════════════════════════════════════════
+async function yukle_quotes() {
+  const r = await fetch('/api/quotes');
+  state.quotes = await r.json();
+  kpiGuncelle();
+  solPanelGuncelle();
+  mobilTabloGuncelle();
+  emtiaSeridiniGuncelle();
+}
+
+function fiyatFormat(p) {
+  if (!p) return '—';
+  if (p >= 10000) return p.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  if (p >= 100)   return p.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if (p >= 1)     return p.toLocaleString('tr-TR',{minimumFractionDigits:4,maximumFractionDigits:4});
+  return p.toFixed(6);
+}
+
+function chgRenk(pct) { return pct >= 0 ? '#26d97f' : '#f04e5e'; }
+function chgOk(pct)   { return pct >= 0 ? '▲' : '▼'; }
+
+function kpiGuncelle() {
+  const kpiMap = {
+    'kpi-btc':   ['Kripto','Bitcoin'],
+    'kpi-eth':   ['Kripto','Ethereum'],
+    'kpi-altin': ['Emtia','Altın'],
+    'kpi-petrol':['Emtia','Ham Petrol'],
+    'kpi-usdtry':['Döviz','USD/TRY'],
+    'kpi-sp500': ['Hisse','S&P 500'],
+    'kpi-bist':  ['Hisse','BIST 100'],
+    'kpi-vix':   ['Tahvil','VIX'],
+  };
+  for (const [id, [kat,isim]] of Object.entries(kpiMap)) {
+    const d = state.quotes?.[kat]?.[isim];
+    if (!d?.price) continue;
+    const el = document.getElementById(id);
+    const ec = document.getElementById(id+'-c');
+    if (el) { el.textContent = fiyatFormat(d.price); el.style.color = chgRenk(d.change_pct||0); }
+    if (ec && d.change_pct != null) {
+      ec.textContent = `${chgOk(d.change_pct)} ${Math.abs(d.change_pct).toFixed(2)}%`;
+      ec.style.color = chgRenk(d.change_pct);
+    }
+  }
+}
+
+function solPanelGuncelle() {
+  const el = document.getElementById('sol-fiyatlar');
+  if (!el) return;
+  let html = '';
+  for (const [kat, syms] of Object.entries(state.quotes)) {
+    html += `<div class="price-cat-header">${kat}</div>`;
+    for (const [isim, d] of Object.entries(syms)) {
+      if (!d.price) continue;
+      const col  = chgRenk(d.change_pct||0);
+      const pct  = d.change_pct != null ? `${chgOk(d.change_pct)}${Math.abs(d.change_pct).toFixed(2)}%` : '—';
+      const sym  = sembolBul(kat, isim);
+      html += `<div class="price-row" onclick="graficAc('${sym}','${isim}')">
+        <div><div class="price-name">${isim}</div></div>
+        <div class="price-val" style="color:${col}">${fiyatFormat(d.price)}</div>
+        <div class="price-pct" style="color:${col}">${pct}</div>
+        <div class="price-sig"></div>
+      </div>`;
+    }
+  }
+  el.innerHTML = html;
+}
+
+function mobilTabloGuncelle() {
+  const el = document.getElementById('mobil-tablo');
+  if (!el) return;
+  let html = '';
+  for (const [kat, syms] of Object.entries(state.quotes)) {
+    html += `<div class="mob-cat-wrap"><div class="mob-cat-title">${kat}</div>`;
+    for (const [isim, d] of Object.entries(syms)) {
+      if (!d.price) continue;
+      const col = chgRenk(d.change_pct||0);
+      const pct = d.change_pct != null ? `${chgOk(d.change_pct)}${Math.abs(d.change_pct).toFixed(2)}%` : '—';
+      const sym = sembolBul(kat, isim);
+      html += `<div class="mob-row" onclick="graficAc('${sym}','${isim}')">
+        <div class="mob-name">${isim}</div>
+        <div class="mob-price" style="color:${col}">${fiyatFormat(d.price)}</div>
+        <div class="mob-pct"   style="color:${col}">${pct}</div>
+      </div>`;
+    }
+    html += '</div>';
+  }
+  el.innerHTML = html;
+}
+
+function emtiaSeridiniGuncelle() {
+  const emtiaListesi = [
+    ['Emtia','Altın','Au'],['Emtia','Gümüş','Ag'],['Emtia','Ham Petrol','WTI'],
+    ['Emtia','Brent','BR'],['Emtia','Doğalgaz','NG'],['Emtia','Bakır','Cu'],
+    ['Kripto','Bitcoin','₿'],['Kripto','Ethereum','Ξ'],['Kripto','Solana','◎'],
+    ['Döviz','USD/TRY','$'],['Döviz','EUR/TRY','€'],['Döviz','EUR/USD','€$'],
+    ['Hisse','S&P 500','US'],['Hisse','BIST 100','TR'],['Hisse','DAX','DE'],
+  ];
+  let html = '';
+  for (const [kat,isim,sembol] of emtiaListesi) {
+    const d = state.quotes?.[kat]?.[isim];
+    if (!d?.price) continue;
+    const col = chgRenk(d.change_pct||0);
+    const ok  = d.change_pct >= 0 ? '▲' : '▼';
+    const pct = d.change_pct != null ? `${ok}${Math.abs(d.change_pct).toFixed(2)}%` : '';
+    html += `<span class="tick-item">${sembol} <b>${isim}</b>: ${fiyatFormat(d.price)} <span class="${d.change_pct>=0?'up':'dn'}">${pct}</span></span>`;
+  }
+  if (!html) return;
+  // İki kopyayı yanyana koy (sonsuz döngü)
+  const inner = document.getElementById('emtia-inner');
+  if (inner) inner.innerHTML = html + html;
+}
+
+function sembolBul(kat, isim) {
+  const map = {
+    'Hisse':{'S&P 500':'^GSPC','NASDAQ':'^IXIC','Dow Jones':'^DJI','DAX':'^GDAXI','FTSE 100':'^FTSE','Nikkei':'^N225','BIST 100':'XU100.IS','Hang Seng':'^HSI','CAC 40':'^FCHI'},
+    'Döviz':{'USD/TRY':'USDTRY=X','EUR/TRY':'EURTRY=X','EUR/USD':'EURUSD=X','GBP/USD':'GBPUSD=X','USD/JPY':'USDJPY=X','DXY':'DX-Y.NYB'},
+    'Emtia':{'Altın':'GC=F','Gümüş':'SI=F','Ham Petrol':'CL=F','Brent':'BZ=F','Doğalgaz':'NG=F','Bakır':'HG=F','Platin':'PL=F'},
+    'Kripto':{'Bitcoin':'BTC-USD','Ethereum':'ETH-USD','BNB':'BNB-USD','XRP':'XRP-USD','Solana':'SOL-USD','ADA':'ADA-USD','DOGE':'DOGE-USD'},
+    'Tahvil':{'ABD 10Y':'^TNX','ABD 2Y':'^IRX','VIX':'^VIX'},
+  };
+  return map[kat]?.[isim] || '';
+}
+
+// ════════════════════════════════════════════════════
+// HABERLER
+// ════════════════════════════════════════════════════
+async function yukle_haberler() {
+  const r = await fetch('/api/news');
+  state.haberler = await r.json();
+  haberSeridiniGuncelle();
+  sagHaberleriGuncelle();
+  haberTamListesiGuncelle();
+}
+
+function haberSeridiniGuncelle() {
+  let html = '';
+  for (const h of state.haberler.slice(0,25)) {
+    const logo = h.logo;
+    const ikon = h.sent_skor > 0.08 ? '▲' : h.sent_skor < -0.08 ? '▼' : '●';
+    const ikonRenk = h.sent_renk;
+    html += `<span class="news-item">
+      <span class="news-logo" style="background:${logo.renk};color:${logo.metin}">${logo.sembol} ${h.kaynak}</span>
+      <span style="color:${ikonRenk};font-weight:800">${ikon}</span>
+      <span>${h.baslik_tr || h.baslik}</span>
+    </span>`;
+  }
+  const inner = document.getElementById('news-inner');
+  if (inner) inner.innerHTML = html + html;
+}
+
+function sagHaberleriGuncelle() {
+  const el = document.getElementById('sag-haberler');
+  if (!el) return;
+  let html = '';
+  for (const h of state.haberler.slice(0,20)) {
+    const logo = h.logo;
+    const ikon = h.sent_skor > 0.08 ? '▲' : h.sent_skor < -0.08 ? '▼' : '●';
+    html += `<a class="news-card" href="${h.link}" target="_blank">
+      <div class="news-card-top">
+        <span class="news-logo" style="background:${logo.renk};color:${logo.metin};font-size:9px;padding:2px 6px">${logo.sembol} ${h.kaynak}</span>
+        <span class="sent-badge" style="background:${h.sent_renk}22;color:${h.sent_renk}">${ikon} ${h.sent_etiket}</span>
+      </div>
+      <div class="news-card-title">${h.baslik_tr || h.baslik}</div>
+    </a>`;
+  }
+  el.innerHTML = html;
+}
+
+function haberTamListesiGuncelle() {
+  const el = document.getElementById('haberler-tam-liste');
+  if (!el) return;
+  haberRender(state.haberler, el);
+}
+
+function haberRender(liste, el) {
+  let html = '';
+  for (const h of liste) {
+    const logo = h.logo;
+    const ikon = h.sent_skor > 0.08 ? '▲' : h.sent_skor < -0.08 ? '▼' : '●';
+    html += `<a class="news-card" href="${h.link}" target="_blank" style="display:block;padding:14px;text-decoration:none">
+      <div class="news-card-top">
+        <span class="news-logo" style="background:${logo.renk};color:${logo.metin};font-size:10px;padding:3px 8px;border-radius:4px">${logo.sembol} ${h.kaynak}</span>
+        <span style="font-size:11px;color:${h.sent_renk};font-weight:700">${ikon} ${h.sent_etiket}</span>
+      </div>
+      <div style="font-size:14px;font-weight:700;color:#e8edf3;line-height:1.5;margin-top:4px">${h.baslik_tr || h.baslik}</div>
+      <div style="font-size:11px;color:#4a6280;margin-top:3px">${h.baslik !== (h.baslik_tr||h.baslik) ? '🇹🇷 Türkçe çeviri' : ''}</div>
+    </a>`;
+  }
+  el.innerHTML = html || '<div style="padding:20px;color:#4a6280;text-align:center">Haber bulunamadı</div>';
+}
+
+function haberFiltrele() {
+  const sorgu = document.getElementById('haber-arama').value.toLowerCase();
+  const filtrelenmis = state.haberler.filter(h =>
+    (h.baslik_tr||h.baslik||'').toLowerCase().includes(sorgu) ||
+    (h.kaynak||'').toLowerCase().includes(sorgu)
+  );
+  haberRender(filtrelenmis, document.getElementById('haberler-tam-liste'));
+}
+
+// ════════════════════════════════════════════════════
+// PARA AKIŞI
+// ════════════════════════════════════════════════════
+async function yukle_flow() {
+  const r = await fetch('/api/flow');
+  const d = await r.json();
+  const riskEl = document.getElementById('risk-badge');
+  if (riskEl) {
+    riskEl.textContent = d.risk.metin;
+    riskEl.style.color = d.risk.renk;
+  }
+}
+
+// ════════════════════════════════════════════════════
+// TAKVİM
+// ════════════════════════════════════════════════════
+async function yukle_takvim() {
+  const el = document.getElementById('takvim-liste');
+  if (!el) return;
+  el.innerHTML = '<div class="loading"><span class="spin">⟳</span></div>';
+  const r = await fetch('/api/takvim');
+  const liste = await r.json();
+  let html = '';
+  for (const t of liste) {
+    const cls   = `onem-${t.onem}`;
+    let gunTxt  = '', gunRenk = '#4a6280';
+    if (t.gun_kalan < 0)       { gunTxt = `${Math.abs(t.gun_kalan)}g önce`; gunRenk='#4a6280'; }
+    else if (t.gun_kalan === 0) { gunTxt = 'BUGÜN!'; gunRenk='#f04e5e'; }
+    else if (t.gun_kalan <= 3)  { gunTxt = `${t.gun_kalan}g kaldı ⚡`; gunRenk='#ff8c42'; }
+    else if (t.gun_kalan <= 7)  { gunTxt = `${t.gun_kalan}g kaldı`; gunRenk='#f5c842'; }
+    else                        { gunTxt = `${t.gun_kalan}g kaldı`; gunRenk='#4a6280'; }
+
+    const onembg = t.onem==='yuksek'?'rgba(240,78,94,.08)':t.onem==='orta'?'rgba(245,200,66,.06)':'';
+    html += `<div class="takvim-item ${cls}" style="background:${onembg}">
+      <div>
+        <div class="takvim-olay">${t.olay} <span style="font-size:10px;color:#8fa3bc;font-weight:400">(${t.ulke})</span></div>
+        <div class="takvim-acik">${t.acik}</div>
+      </div>
+      <div class="takvim-tarih">${t.tarih_goster}</div>
+      <div class="takvim-gun" style="color:${gunRenk}">${gunTxt}</div>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+// ════════════════════════════════════════════════════
+// FİBONACCİ & PİVOT
+// ════════════════════════════════════════════════════
+function fibGoster(fib) {
+  const el = document.getElementById('fib-levels');
+  if (!el || !fib) return;
+  const renkler = {'0':'#f04e5e','23.6':'#ff8c42','38.2':'#f5c842','50':'#00c5b8','61.8':'#26d97f','78.6':'#9b6bff','100':'#f04e5e'};
+  let html = '';
+  for (const [oran, deger] of Object.entries(fib)) {
+    const col = renkler[oran] || '#8fa3bc';
+    html += `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1e2d40">
+      <span style="font-size:10px;color:${col};font-weight:700">${oran}%</span>
+      <span style="font-size:11px;font-family:Consolas;font-weight:700;color:#e8edf3">${deger.toLocaleString('tr-TR')}</span>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function pivotGoster(pivot) {
+  const el = document.getElementById('pivot-levels');
+  if (!el || !pivot) return;
+  const renkMap = {PP:'#00c5b8',R1:'#26d97f',R2:'#26d97f',S1:'#f04e5e',S2:'#f04e5e'};
+  let html = '';
+  for (const [ad, deger] of Object.entries(pivot)) {
+    html += `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1e2d40">
+      <span style="font-size:10px;color:${renkMap[ad]||'#8fa3bc'};font-weight:800">${ad}</span>
+      <span style="font-size:11px;font-family:Consolas;font-weight:700;color:#e8edf3">${deger.toLocaleString('tr-TR')}</span>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+// ════════════════════════════════════════════════════
+// PORTFÖY
+// ════════════════════════════════════════════════════
+function pozisyonEkle() {
+  const sembol = document.getElementById('pf-sembol').value.trim().toUpperCase();
+  const miktar = parseFloat(document.getElementById('pf-miktar').value);
+  const alis   = parseFloat(document.getElementById('pf-alis').value);
+  const not_   = document.getElementById('pf-not').value;
+  if (!sembol || isNaN(miktar) || isNaN(alis)) return alert('Sembol, miktar ve fiyat zorunludur.');
+  state.portfoy.push({ sembol, miktar, alis, not: not_, tarih: new Date().toLocaleDateString('tr-TR') });
+  localStorage.setItem('portfoy', JSON.stringify(state.portfoy));
+  portfoyRender();
+  ['pf-sembol','pf-miktar','pf-alis','pf-not'].forEach(id => document.getElementById(id).value='');
+}
+
+function pozisyonSil(i) {
+  state.portfoy.splice(i,1);
+  localStorage.setItem('portfoy', JSON.stringify(state.portfoy));
+  portfoyRender();
+}
+
+async function portfoyRender() {
+  const tbody = document.getElementById('pf-tbody');
+  if (!tbody) return;
+  let toplamDeger = 0, toplamMaliyet = 0;
+  let html = '';
+  for (let i = 0; i < state.portfoy.length; i++) {
+    const poz = state.portfoy[i];
+    let guncel = null;
+    try {
+      const r = await fetch(`/api/quote/${encodeURIComponent(poz.sembol)}`);
+      const d = await r.json();
+      guncel = d.price;
+    } catch(e) {}
+    const maliyet = poz.miktar * poz.alis;
+    const deger   = guncel ? poz.miktar * guncel : maliyet;
+    const kz      = deger - maliyet;
+    const kzPct   = (kz/maliyet)*100;
+    toplamDeger   += deger;
+    toplamMaliyet += maliyet;
+    const col = kz >= 0 ? '#26d97f' : '#f04e5e';
+    html += `<tr>
+      <td style="text-align:left;font-weight:800">${poz.sembol}</td>
+      <td>${poz.miktar}</td>
+      <td>${fiyatFormat(poz.alis)}</td>
+      <td style="color:${col}">${guncel ? fiyatFormat(guncel) : '—'}</td>
+      <td style="color:${col}">${kz >= 0 ? '+' : ''}${kz.toFixed(2)}</td>
+      <td style="color:${col}">${kzPct >= 0 ? '+' : ''}${kzPct.toFixed(2)}%</td>
+      <td><button onclick="pozisyonSil(${i})" style="background:none;border:none;color:#f04e5e;cursor:pointer;font-size:14px">✕</button></td>
+    </tr>`;
+  }
+  tbody.innerHTML = html;
+  const genel = toplamDeger - toplamMaliyet;
+  const genelPct = toplamMaliyet ? (genel/toplamMaliyet)*100 : 0;
+  const col = genel >= 0 ? '#26d97f' : '#f04e5e';
+  document.getElementById('pf-toplam').textContent = '$' + toplamDeger.toFixed(2);
+  document.getElementById('pf-kz').textContent = (genel>=0?'+':'') + '$' + genel.toFixed(2);
+  document.getElementById('pf-kz').style.color = col;
+  document.getElementById('pf-pct').textContent = (genelPct>=0?'+':'') + genelPct.toFixed(2) + '%';
+  document.getElementById('pf-pct').style.color = col;
+}
+
+// ════════════════════════════════════════════════════
+// RİSK / ÖDÜL
+// ════════════════════════════════════════════════════
+function rrHesapla() {
+  const giris  = parseFloat(document.getElementById('rr-giris').value) || 0;
+  const hedef  = parseFloat(document.getElementById('rr-hedef').value) || 0;
+  const stop   = parseFloat(document.getElementById('rr-stop').value) || 0;
+  const sermaye= parseFloat(document.getElementById('rr-sermaye').value) || 0;
+  const riskP  = (parseFloat(document.getElementById('rr-risk').value) || 0) / 100;
+  if (!giris || !hedef || !stop) return;
+  const odul     = Math.abs(hedef - giris);
+  const risk     = Math.abs(giris - stop);
+  const oran     = risk > 0 ? odul/risk : 0;
+  const maxZarar = sermaye * riskP;
+  const islemB   = risk > 0 ? maxZarar/risk : 0;
+  const potKar   = islemB * odul;
+  let deger = '', degerRenk = '#f5c842';
+  if (oran >= 3)      { deger = 'Mükemmel ✓✓'; degerRenk = '#26d97f'; }
+  else if (oran >= 2) { deger = 'İyi ✓';       degerRenk = '#26d97f'; }
+  else if (oran >= 1) { deger = 'Kabul edilebilir'; degerRenk = '#f5c842'; }
+  else                { deger = 'Riskli — Geçme ✗'; degerRenk = '#f04e5e'; }
+  document.getElementById('rr-oran').textContent  = `1 : ${oran.toFixed(2)}`;
+  document.getElementById('rr-oran').style.color  = oran>=2?'#26d97f':'#f5c842';
+  document.getElementById('rr-kar').textContent   = `+$${potKar.toFixed(2)}`;
+  document.getElementById('rr-zarar').textContent = `-$${maxZarar.toFixed(2)}`;
+  document.getElementById('rr-boyut').textContent = `$${(islemB*giris).toFixed(2)}`;
+  document.getElementById('rr-deger').textContent = deger;
+  document.getElementById('rr-deger').style.color = degerRenk;
+}
+
+// ════════════════════════════════════════════════════
+// BAŞLANGIÇ
+// ════════════════════════════════════════════════════
+async function yenileHepsi() {
+  await Promise.all([yukle_quotes(), yukle_haberler(), yukle_flow()]);
+  graficAc(state.guncelSembol, state.guncelIsim);
+  portfoyRender();
+}
+
+// İlk yükleme
+(async () => {
+  await yukle_quotes();
+  graficAc('^GSPC', 'S&P 500');
+  yukle_haberler();
+  yukle_flow();
+  yukle_takvim();
+  rrHesapla();
+  portfoyRender();
+})();
+
+// Otomatik yenileme
+setInterval(() => { yukle_quotes(); yukle_flow(); }, 60_000);
+setInterval(() => { yukle_haberler(); }, 300_000);
+</script>
+</body>
+</html>
